@@ -1,0 +1,8 @@
+node_modules
+server/node_modules
+server/node-runtime
+server/data
+installers
+graphify-out
+*.log
+.git

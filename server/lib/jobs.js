@@ -24,8 +24,11 @@ function createJob(type, topicId) {
 function updateJob(id, patch) {
   const job = jobs.get(id);
   if (!job) return null;
-  Object.assign(job, patch);
-  if (patch.progress) job.progress = { ...job.progress, ...patch.progress };
+  // Merge progress field-by-field; assigning the whole patch first would overwrite it
+  // and lose any fields (stage/found/total) the patch didn't repeat.
+  const { progress, ...rest } = patch;
+  Object.assign(job, rest);
+  if (progress) job.progress = { ...job.progress, ...progress };
   return job;
 }
 

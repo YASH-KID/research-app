@@ -4,7 +4,8 @@
 const fs = require("fs");
 const path = require("path");
 
-const DATA_DIR = path.join(__dirname, "..", "data");
+// RESEARCH_APP_DATA_DIR lets tests and container runs keep state outside the source tree.
+const DATA_DIR = process.env.RESEARCH_APP_DATA_DIR || path.join(__dirname, "..", "data");
 const CONFIG_PATH = path.join(DATA_DIR, "config.json");
 const USAGE_PATH = path.join(DATA_DIR, "usage.json");
 

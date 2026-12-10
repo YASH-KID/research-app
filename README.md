@@ -18,7 +18,8 @@ On a machine that already has Node.js (like this dev machine):
 On a completely fresh machine with nothing installed, run **`Setup Research App.bat`**
 instead — it shows a checklist, installs Node.js automatically if it's missing (no
 manual download needed), then does the same npm install + shortcut creation above.
-This also works on someone else's PC.
+This is also what ships inside `installers/ResearchApp-Windows.zip` for handing the
+app to someone else's PC.
 
 A Gemini API key is required for research/summary/quiz generation to work — see
 "API key" below.
@@ -108,7 +109,26 @@ afterward, so it's safe to run any time.
 
 ## Moving this app to another computer
 
-Copy the whole folder (without `server/node_modules`) to the other machine and run `Setup Research App.bat` (Windows). It installs Node.js if needed, installs the dependencies and creates the Desktop shortcut. Each person enters their own Gemini API key in Settings; keys are never part of this repository.
+The easiest way is to use the ready-made zip packages in the parent
+[`installers/`](installers) folder instead of copying files by hand:
+
+- **Windows**: send them `installers/ResearchApp-Windows.zip`. They unzip it
+  anywhere and double-click `Create Desktop Shortcut.bat` inside — that's it.
+  **Node.js is not a prerequisite**: if it isn't already installed, the launcher
+  downloads a private, portable copy into the app's own folder automatically (a
+  one-time ~30-50 MB download) — no admin rights, no system-wide install, nothing
+  the recipient has to do themselves.
+- **Mac**: send them `installers/ResearchApp-Mac.zip`. They unzip it, run one
+  `chmod +x` command (noted in the bundled README — Windows-made zips don't
+  preserve macOS's executable file permission), then double-click
+  `Create Desktop Shortcut.command` to create a real **Research App** app on
+  their Desktop. macOS will warn it's from an "unidentified developer" the
+  first time; right-click → Open gets past that. Same Node.js auto-download as
+  Windows if it isn't already installed.
+
+Neither package includes your Gemini API key — recipients enter their own via
+the Settings popup after setup, same as the "hidden in the backend, never in
+the browser" principle this app follows everywhere else.
 
 ## Files in this folder
 
@@ -127,8 +147,25 @@ research-app/
 │   ├── launch.sh          <- macOS equivalent of launch.ps1
 │   ├── lib/                <- Gemini calls, Semantic Scholar, page extraction,
 │   │                          job tracking, settings/usage storage
-│   └── data/                 <- created on first run: your API key + usage count (git-ignored)
+│   └── data/                 <- your API key + today's usage count (not code)
+├── installers/    <- portable zip packages for Windows + Mac, see above
 ├── icon.ico / icon.icns
 ├── Create Desktop Shortcut.bat
+├── research-app.md   <- project instructions for Claude Code (architecture, data
+│                         model, conventions — read this for anything non-trivial)
+├── HANDOFF.md         <- session-to-session build notes
 └── README.md           <- this file
 ```
+
+## Development and tests
+
+```
+npm install      # root + server dependencies
+npm start        # http://localhost:8794
+npm test         # 6 test groups: storage, jobs, config, page extractor, server security
+```
+
+See [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.md),
+[docs/security.md](docs/security.md) and [docs/development.md](docs/development.md).
+A `Dockerfile` is included for running the server in a container. Contributions: see
+[CONTRIBUTING.md](CONTRIBUTING.md).

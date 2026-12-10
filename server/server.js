@@ -89,6 +89,7 @@ app.post("/api/shutdown", (req, res) => {
   res.json({ ok: true });
   const requestedAt = Date.now();
   setTimeout(() => {
+    if (process.env.RESEARCH_APP_NO_AUTOSHUTDOWN === "1") return;
     if (lastHeartbeat < requestedAt) {
       console.log("Tab closed — shutting down.");
       process.exit(0);
@@ -96,8 +97,12 @@ app.post("/api/shutdown", (req, res) => {
   }, SHUTDOWN_GRACE_MS);
 });
 
+// Container/hosted runs set RESEARCH_APP_NO_AUTOSHUTDOWN=1 so the server stays up
+// when no browser tab is open. Desktop use leaves it unset and behaves as before.
+const AUTOSHUTDOWN = process.env.RESEARCH_APP_NO_AUTOSHUTDOWN !== "1";
+
 setInterval(() => {
-  if (Date.now() - lastHeartbeat > HEARTBEAT_TIMEOUT_MS) {
+  if (AUTOSHUTDOWN && Date.now() - lastHeartbeat > HEARTBEAT_TIMEOUT_MS) {
     console.log("No heartbeat received — shutting down.");
     process.exit(0);
   }
@@ -254,8 +259,32 @@ app.get("/api/jobs/:id", (req, res) => {
 
 // ---------- Static frontend ----------
 
-app.use(express.static(APP_ROOT));
+// Serve only the frontend files. APP_ROOT is the project root, which also contains
+// server/data/config.json (the Gemini API key) — it must never be reachable by URL.
+const PUBLIC_FILES = new Set([
+  "/", "/index.html", "/script.js", "/storage.js", "/tutorial.js", "/style.css",
+  "/icon.ico", "/test.html", "/test.js"
+]);
 
-app.listen(PORT, () => {
-  console.log(`Research App server running at http://localhost:${PORT}`);
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/") || PUBLIC_FILES.has(req.path)) return next();
+  res.status(404).send("Not found");
 });
+
+app.use(express.static(APP_ROOT, { dotfiles: "ignore" }));
+
+// Local-only by default. Containers set HOST=0.0.0.0 and publish the port to 127.0.0.1.
+// With no HOST we listen on both loopback addresses: "localhost" can resolve to ::1 or
+// 127.0.0.1 depending on the tool (the Windows launcher's health check hangs if only
+// one of them answers), and neither is reachable from other machines.
+if (process.env.HOST) {
+  app.listen(PORT, process.env.HOST, () => {
+    console.log(`Research App server running at http://localhost:${PORT}`);
+  });
+} else {
+  app.listen(PORT, "127.0.0.1", () => {
+    console.log(`Research App server running at http://localhost:${PORT}`);
+  });
+  const v6 = app.listen(PORT, "::1");
+  v6.on("error", () => {}); // IPv6 loopback not available on this machine: fine.
+}

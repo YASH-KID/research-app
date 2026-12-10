@@ -1,0 +1,18 @@
+{
+  "name": "research-app",
+  "version": "1.0.0",
+  "description": "A research notebook that finds papers, writes summaries and quizzes you, using your own Gemini API key. Runs locally.",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "postinstall": "npm install --prefix server",
+    "start": "node server/server.js",
+    "test": "node --test tests/storage.test.js tests/server.test.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
